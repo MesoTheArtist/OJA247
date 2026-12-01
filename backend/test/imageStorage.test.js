@@ -31,4 +31,4 @@ test("rejects scripts, SVG, non-images and junk", async () => {
 test("rejects over-long web addresses and oversized uploads", async () => {
   assert.ok((await normalizeProfileImage("https://x.com/" + "a".repeat(2100))).error);
   assert.ok((await normalizeProfileImage("data:image/png;base64," + "A".repeat(6 * 1024 * 1024))).error);
-});zzz
+});
