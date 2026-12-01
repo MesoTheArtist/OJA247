@@ -1,5 +1,4 @@
 import DeviceToken from "../models/DeviceToken.js";
-import { sendPushToUser } from "../services/pushService.js";
 
 // A user rarely has more than a couple of phones; keep the newest few.
 const MAX_DEVICES_PER_USER = 10;
@@ -48,30 +47,4 @@ export const unregisterDevice = async (req, res) => {
     console.error("Unregister device error:", error);
     res.status(500).json({ message: "Could not remove this phone from notifications." });
   }
-};
-
-// POST /api/devices/test
-// Sends a test notification to the signed-in user's own phones.
-export const sendTestNotification = async (req, res) => {
-  const result = await sendPushToUser(req.user._id, {
-    title: "OJA247",
-    body: "Notifications are working on this phone.",
-    data: { type: "test" },
-  });
-
-  if (!result.configured) {
-    return res.status(503).json({ message: "Notifications are not switched on for the server yet." });
-  }
-  if (result.devices === 0) {
-    return res.status(400).json({
-      message: "No phone is set up for notifications yet. Allow notifications in the app and sign in again.",
-    });
-  }
-  if (result.sent === 0) {
-    return res.status(502).json({ message: "The notification could not be delivered. Please try again." });
-  }
-  res.json({
-    sent: result.sent,
-    message: `Test notification sent to ${result.sent} device${result.sent === 1 ? "" : "s"}.`,
-  });
 };

@@ -1,5 +1,5 @@
 import express from "express";
-import { registerDevice, unregisterDevice, sendTestNotification } from "../controllers/deviceController.js";
+import { registerDevice, unregisterDevice } from "../controllers/deviceController.js";
 import { protect } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
@@ -8,6 +8,5 @@ const router = express.Router();
 // registered after sign-in and removed just before sign-out.
 router.post("/", protect, registerDevice);
 router.post("/unregister", protect, unregisterDevice);
-router.post("/test", protect, sendTestNotification);
 
 export default router;
