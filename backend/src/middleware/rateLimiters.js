@@ -72,6 +72,17 @@ export const orderLookupLimiter = rateLimit({
   message: { message: "Too many order lookups. Please try again in a few minutes." },
 });
 
+// Trying promo codes at checkout. Only requests that actually include a code
+// are counted, so changing the cart is never blocked, but guessing codes is.
+export const promoCheckLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  skip: (req) => !String(req.body?.promoCode || "").trim(),
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many promo code attempts. Please try again in a few minutes." },
+});
+
 // Placing a bank-transfer order or re-uploading a receipt.
 export const directOrderLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,

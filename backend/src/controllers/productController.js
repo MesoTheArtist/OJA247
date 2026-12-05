@@ -4,6 +4,7 @@ import Business from "../models/Business.js";
 import Follow from "../models/Follow.js";
 import User from "../models/User.js";
 import { sendNewProductFollowerEmail } from "../services/emailService.js";
+import { attachSalePrices } from "../services/productPricing.js";
 
 function canManageBusiness(user, businessId) {
   return user.role === "admin" || user.businessId?.toString() === String(businessId);
@@ -15,7 +16,7 @@ export const getAllProducts = async (req, res) => {
     const products = await Product.find()
       .populate("businessId", "name logo location deliveryFeeInState deliveryFeeOutState")
       .sort({ createdAt: -1 });
-    res.json(products);
+    res.json(await attachSalePrices(products));
   } catch (error) {
     console.error("Get all products error:", error);
     res.status(500).json({ message: "Something went wrong. Please try again." });
@@ -33,7 +34,7 @@ export const getProductsByBusiness = async (req, res) => {
     const products = await Product.find({ businessId })
       .populate("businessId", "name logo location deliveryFeeInState deliveryFeeOutState")
       .sort({ createdAt: -1 });
-    res.json(products);
+    res.json(await attachSalePrices(products));
   } catch (error) {
     console.error("Get products by business error:", error);
     res.status(500).json({ message: "Something went wrong. Please try again." });
@@ -56,7 +57,8 @@ export const getProduct = async (req, res) => {
     if (!product) {
       return res.status(404).json({ message: "Product not found" });
     }
-    res.json(product);
+    const [withSale] = await attachSalePrices([product]);
+    res.json(withSale);
   } catch (error) {
     console.error("Get product error:", error);
     res.status(500).json({ message: "Something went wrong. Please try again." });
@@ -233,17 +235,17 @@ export const searchProducts = async (req, res) => {
     if (category) {
       filter.category = category;
     }
-    if (minPrice || maxPrice) {
-      filter.price = {};
-      if (minPrice) filter.price.$gte = Number(minPrice);
-      if (maxPrice) filter.price.$lte = Number(maxPrice);
-    }
+    // Price limits are applied below, on the price the shopper actually pays
+    // (after any discount), not on the full price.
 
     const products = await Product.find(filter)
       .populate("businessId", "name logo location deliveryFeeInState deliveryFeeOutState")
       .sort({ createdAt: -1 });
 
-    res.json(products);
+    let result = await attachSalePrices(products);
+    if (minPrice) result = result.filter((p) => p.salePrice >= Number(minPrice));
+    if (maxPrice) result = result.filter((p) => p.salePrice <= Number(maxPrice));
+    res.json(result);
   } catch (error) {
     console.error("Search products error:", error);
     res.status(500).json({ message: "Something went wrong. Please try again." });
@@ -258,7 +260,7 @@ export const getFeaturedProducts = async (req, res) => {
       .limit(12)
       .sort({ createdAt: -1 });
 
-    res.json(products);
+    res.json(await attachSalePrices(products));
   } catch (error) {
     console.error("Get featured products error:", error);
     res.status(500).json({ message: "Something went wrong. Please try again." });

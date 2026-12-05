@@ -31,6 +31,7 @@ import followRoutes from "./src/routes/followRoutes.js";
 import deviceRoutes from "./src/routes/deviceRoutes.js";
 import reviewRoutes from "./src/routes/reviewRoutes.js";
 import publicSettingsRoutes from "./src/routes/publicSettingsRoutes.js";
+import discountRoutes from "./src/routes/discountRoutes.js";
 import { verifyEmailTransporter } from "./src/services/emailService.js";
 import { generalLimiter } from "./src/middleware/rateLimiters.js";
 import { addCsrfResponseHeader } from "./src/middleware/sessionCookies.js";
@@ -153,6 +154,7 @@ app.use("/api/follows", followRoutes);
 app.use("/api/devices", deviceRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/settings", publicSettingsRoutes);
+app.use("/api/discounts", discountRoutes);
 
 // Awaited at module load — on a cold start this holds the response until
 // Mongo is ready instead of letting requests race ahead of the connection.
