@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import Order from "../models/Order.js";
+import { discountLabel } from "../services/promoCodeUsage.js";
 import Vendor from "../models/Vendor.js";
 import Product from "../models/Product.js";
 import Business from "../models/Business.js";
@@ -63,6 +64,8 @@ export async function markOrderPaid(reference, { notifyVendors = true } = {}) {
     serviceFee: order.serviceFee,
     vat: order.vat,
     total: order.total,
+    discountTotal: order.discountTotal || 0,
+    discountLabel: discountLabel(order),
     deliveryMethod: order.deliveryMethod,
     address: fullAddress,
   });

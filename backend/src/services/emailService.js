@@ -372,10 +372,13 @@ export async function sendOrderConfirmationEmail({
   total,
   deliveryMethod,
   address,
+  discountTotal = 0,
+  discountLabel = "",
 }) {
   const summaryHtml = `
     <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%; margin-top:8px;">
-      ${summaryRow("Subtotal", NAIRA(subtotal))}
+      ${summaryRow("Subtotal", NAIRA(subtotal + (discountTotal || 0)))}
+      ${discountTotal > 0 ? summaryRow(`Discount${discountLabel ? ` (${esc(discountLabel)})` : ""}`, `-${NAIRA(discountTotal)}`) : ""}
       ${deliveryFee > 0 ? summaryRow("Delivery fee", NAIRA(deliveryFee)) : ""}
       ${serviceFee > 0 ? summaryRow("Service fee", NAIRA(serviceFee)) : ""}
       ${vat > 0 ? summaryRow("VAT", NAIRA(vat)) : ""}
@@ -1394,6 +1397,8 @@ export async function sendVendorTransferOrderEmail({
   total,
   dashboardUrl,
   resubmitted = false,
+  discountTotal = 0,
+  discountLabel = "",
 }) {
   return sendEmail({
     to,
@@ -1411,6 +1416,7 @@ export async function sendVendorTransferOrderEmail({
       </div>
 
       ${orderItemsTable(items)}
+      ${discountTotal > 0 ? `<p style="margin:0 0 16px; font-size:14px; color:#374151; text-align:right;">Discount${discountLabel ? ` (${esc(discountLabel)})` : ""}: <strong>-${NAIRA(discountTotal)}</strong></p>` : ""}
 
       <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:14px 16px; margin:20px 0;">
         <p style="margin:0; font-size:13px; color:#92400e; line-height:1.6;">

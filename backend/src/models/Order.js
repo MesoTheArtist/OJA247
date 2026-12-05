@@ -67,6 +67,15 @@ const OrderSchema = new mongoose.Schema(
     vat: { type: Number, required: true, min: 0, default: 0 },
     deliveryFee: { type: Number, required: true, min: 0 },
     total: { type: Number, required: true, min: 0 },
+    // Discounts. Item prices above are the full prices; the discount is kept
+    // beside them so a later change to prices or discounts never alters this
+    // order. Orders from before discounts existed have none of these.
+    // subtotal is the goods AFTER the discount; originalSubtotal is before it.
+    originalSubtotal: { type: Number, min: 0, default: null },
+    discountTotal: { type: Number, min: 0, default: 0 },
+    discountSource: { type: String, enum: ["none", "list", "code"], default: "none" },
+    discountCode: { type: String, default: "" },
+    discountLists: { type: [String], default: [] },
     deliveryMethod: { type: String, default: "delivery" },
     status: {
       type: String,

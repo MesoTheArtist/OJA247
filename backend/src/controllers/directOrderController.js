@@ -21,6 +21,16 @@ import {
 } from "../services/emailService.js";
 import { reduceStockForOrder } from "../services/stock.js";
 import { sendVendorNewOrderWhatsApp } from "../services/whatsappService.js";
+import { priceCart, formatNaira } from "../services/pricing.js";
+import {
+  loadRunningDiscounts,
+  findPromo,
+  codeProblem,
+  alreadyUsedByEmail,
+  reserveCodeUse,
+  rollbackCodeUse,
+  discountLabel,
+} from "../services/promoCodeUsage.js";
 
 const SITE_URL = process.env.SITE_URL || "https://oja247.store";
 
@@ -105,6 +115,9 @@ export const getPaymentDetails = async (req, res) => {
 export const createDirectOrder = async (req, res) => {
   // Which step we were on, so a failure can say exactly where it happened.
   let stage = "reading_request";
+  // Set once a promo code use is reserved, so it can be undone if this order
+  // is never created.
+  let reservation = null;
   try {
     let payload;
     try {
@@ -113,7 +126,7 @@ export const createDirectOrder = async (req, res) => {
       return res.status(400).json({ message: "Your order details were not readable. Please try again." });
     }
 
-    const { reference, customer, items, deliveryMethod, expectedTotal } = payload;
+    const { reference, customer, items, deliveryMethod, expectedTotal, promoCode } = payload;
 
     if (!reference || !REFERENCE_PATTERN.test(reference)) {
       return res.status(400).json({ message: "Invalid order reference. Please refresh and try again." });
@@ -229,7 +242,7 @@ export const createDirectOrder = async (req, res) => {
       price: Number(pr.price),
       image: pr.images?.[0] || "",
     }));
-    const subtotal = orderItems.reduce((sum, i) => sum + i.price * i.quantity, 0);
+    // subtotal and total (with any discount) are worked out below, once delivery is known.
 
     let deliveryFee = 0;
     if (method === "delivery") {
@@ -238,7 +251,35 @@ export const createDirectOrder = async (req, res) => {
       const fee = buyerState === vendorState ? business.deliveryFeeInState : business.deliveryFeeOutState;
       deliveryFee = Number(fee) || 0;
     }
-    const total = subtotal + deliveryFee;
+    // Discounts and the promo code are worked out here, never trusted from
+    // the browser. Item prices on the order stay the full prices; the discount
+    // is stored beside them, so items - discount + delivery = total.
+    const now = new Date();
+    const discounts = await loadRunningDiscounts(businessId, now);
+    let promo = null;
+    if (String(promoCode || "").trim()) {
+      promo = await findPromo(businessId, promoCode);
+      const problem = codeProblem(promo, now);
+      if (problem) return res.status(400).json({ message: problem, code: "PROMO_INVALID" });
+      if (await alreadyUsedByEmail(promo._id, customerEmail)) {
+        return res.status(400).json({ message: "You've already used this promo code.", code: "PROMO_INVALID" });
+      }
+    }
+    const priced = priceCart({
+      items: orderItems.map((i) => ({ productId: i.productId, unitPrice: i.price, quantity: i.quantity })),
+      discounts,
+      promo,
+      deliveryFee,
+      now,
+    });
+    if (priced.codeStatus === "below_minimum") {
+      return res.status(400).json({
+        message: `Add ${formatNaira(priced.codeShortBy)} more to use this promo code.`,
+        code: "PROMO_MINIMUM",
+      });
+    }
+    const subtotal = priced.subtotal; // goods after the one discount that applies
+    const total = priced.total; // plus delivery, which is never discounted
 
     // If a price or delivery fee changed since the customer saw the total,
     // stop before they send money for the wrong amount.
@@ -257,6 +298,21 @@ export const createDirectOrder = async (req, res) => {
     // real cause (missing keys, rejected options) instead of the generic
     // "could not place your order" message. No order exists yet, so nothing
     // is left half-created.
+    // A code only counts when it really changed the price. The use is taken in
+    // one safe step (total limit and one per email) before anything is saved.
+    if (priced.codeApplied) {
+      stage = "reserving_promo_code";
+      const reserved = await reserveCodeUse({
+        promo,
+        email: customerEmail,
+        orderReference: reference,
+        discountAmount: priced.discountTotal,
+        now,
+      });
+      if (!reserved.ok) return res.status(409).json({ message: reserved.message, code: "PROMO_INVALID" });
+      reservation = reserved.reservation;
+    }
+
     stage = "uploading_receipt";
     let receipt;
     try {
@@ -271,6 +327,8 @@ export const createDirectOrder = async (req, res) => {
         hasApiKey: Boolean(process.env.CLOUDINARY_API_KEY),
         hasApiSecret: Boolean(process.env.CLOUDINARY_API_SECRET),
       });
+      await rollbackCodeUse(reservation);
+      reservation = null;
       return res.status(502).json({
         code: "RECEIPT_UPLOAD_FAILED",
         message: "We couldn't save your receipt (storage error). Please try again in a moment.",
@@ -305,6 +363,11 @@ export const createDirectOrder = async (req, res) => {
         },
       ],
       subtotal,
+      originalSubtotal: priced.originalSubtotal,
+      discountTotal: priced.discountTotal,
+      discountSource: priced.discountSource,
+      discountCode: priced.appliedCode,
+      discountLists: priced.appliedLists,
       serviceFee: 0,
       vat: 0,
       deliveryFee,
@@ -321,6 +384,8 @@ export const createDirectOrder = async (req, res) => {
         accountNumber: vendor.accountNumber,
       },
     });
+    // The order exists now, so its code use is permanent.
+    reservation = null;
 
     const dashboardUrl = `${SITE_URL}/dashboard/${businessId}`;
     const statusUrl = `${SITE_URL}/payment-status?status=awaiting&reference=${encodeURIComponent(reference)}&email=${encodeURIComponent(order.customer.email)}`;
@@ -345,6 +410,8 @@ export const createDirectOrder = async (req, res) => {
         reference,
         items: order.items,
         total,
+        discountTotal: order.discountTotal || 0,
+        discountLabel: discountLabel(order),
         dashboardUrl,
       }),
       sendCustomerTransferOrderReceivedEmail({
@@ -373,6 +440,12 @@ export const createDirectOrder = async (req, res) => {
       order: { reference: order.reference, status: order.status, total: order.total },
     });
   } catch (error) {
+    // If the order was never created, give the promo code use back. (After the
+    // order is saved, reservation is cleared, so a real order keeps its use.)
+    if (reservation) {
+      await rollbackCodeUse(reservation).catch((e) => console.error("Promo code rollback failed:", e.message));
+      reservation = null;
+    }
     if (error?.code === 11000) {
       return res.status(409).json({ message: "This order was already placed." });
     }
@@ -550,6 +623,8 @@ export const resubmitReceipt = async (req, res) => {
           reference: updated.reference,
           items: updated.items,
           total: updated.total,
+          discountTotal: updated.discountTotal || 0,
+          discountLabel: discountLabel(updated),
           dashboardUrl: `${SITE_URL}/dashboard/${businessId}`,
           resubmitted: true,
         }),
