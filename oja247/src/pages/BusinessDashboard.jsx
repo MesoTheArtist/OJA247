@@ -10,6 +10,8 @@ import SellerTermsPrompt from "../components/SellerTermsPrompt.jsx";
 import ReferralPointsTab from "../components/ReferralPointsTab.jsx";
 import VendorReviewsTab from "../components/VendorReviewsTab.jsx";
 import VendorDisputesTab from "../components/VendorDisputesTab.jsx";
+import VendorDiscountsTab from "../components/VendorDiscountsTab.jsx";
+import VendorPromoCodesTab from "../components/VendorPromoCodesTab.jsx";
 import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { LogOut, ShoppingBag, Clock, CheckCircle2, XCircle, Copy, Check, Share2, Truck } from "lucide-react";
@@ -590,6 +592,28 @@ const BusinessDashboard = () => {
             </button>
 
             <button
+              onClick={() => setActiveTab("discounts")}
+              className={`py-4 px-2 border-b-2 font-semibold transition-colors whitespace-nowrap ${
+                activeTab === "discounts"
+                  ? "border-green-600 text-green-700"
+                  : "border-transparent text-gray-500 hover:text-gray-700"
+              }`}
+            >
+              Discounts
+            </button>
+
+            <button
+              onClick={() => setActiveTab("promocodes")}
+              className={`py-4 px-2 border-b-2 font-semibold transition-colors whitespace-nowrap ${
+                activeTab === "promocodes"
+                  ? "border-green-600 text-green-700"
+                  : "border-transparent text-gray-500 hover:text-gray-700"
+              }`}
+            >
+              Promo codes
+            </button>
+
+            <button
               onClick={() => setActiveTab("reviews")}
               className={`py-4 px-2 border-b-2 font-semibold transition-colors whitespace-nowrap ${
                 activeTab === "reviews"
@@ -622,6 +646,12 @@ const BusinessDashboard = () => {
         )}
 
         {activeTab === "referrals" && <ReferralPointsTab businessId={businessId} />}
+
+        {activeTab === "discounts" && <VendorDiscountsTab businessId={businessId} />}
+
+        {activeTab === "promocodes" && (
+          <VendorPromoCodesTab businessId={businessId} storeName={business.name} storeUrl={storeLink} />
+        )}
 
         {activeTab === "reviews" && <VendorReviewsTab businessId={businessId} />}
 
