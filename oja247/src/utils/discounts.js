@@ -49,3 +49,10 @@ export const STATE_STYLES = {
 };
 
 export const errorMessage = (err, fallback) => err?.response?.data?.message || fallback;
+
+// Which discount an order got, for order pages: "code FESTIVE" or the sale names.
+export const discountLabel = (order) => {
+  if (!order || !(order.discountTotal > 0)) return "";
+  if (order.discountCode) return `code ${order.discountCode}`;
+  return (order.discountLists || []).join(", ");
+};

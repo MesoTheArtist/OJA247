@@ -7,6 +7,7 @@ import useMinimumLoadingTime from "../hooks/useMinimumLoadingTime";
 import Logo from "../assets/OJA247 VX1.png";
 import { useAuth } from "../context/AuthContext";
 import { useDialog } from "../components/DialogProvider";
+import { discountLabel } from "../utils/discounts";
 
 function PaymentStatusPage() {
   const [searchParams] = useSearchParams();
@@ -136,7 +137,8 @@ function PaymentStatusPage() {
         (item, i) => `${i + 1}. ${item.name} x${item.quantity} - ${naira(item.price * item.quantity)}`
       ),
       "",
-      `Items: ${naira(order.subtotal)}`,
+      `Items: ${naira(order.subtotal + (order.discountTotal || 0))}`,
+      ...(order.discountTotal > 0 ? [`Discount (${discountLabel(order)}): -${naira(order.discountTotal)}`] : []),
       order.deliveryMethod === "pickup" ? "Delivery: Pickup (no fee)" : `Delivery fee: ${naira(order.deliveryFee)}`,
       `*Total paid: ${naira(order.total)}*`,
       "",
@@ -389,6 +391,11 @@ function PaymentStatusPage() {
                     <p className="font-black text-gray-900 mt-0.5">
                       ₦{Number(order.total || 0).toLocaleString()}
                     </p>
+                    {order.discountTotal > 0 && (
+                      <p className="text-xs font-medium text-green-700 mt-0.5">
+                        Includes {naira(order.discountTotal)} off ({discountLabel(order)})
+                      </p>
+                    )}
                   </div>
                 </div>
 

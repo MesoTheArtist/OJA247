@@ -11,6 +11,7 @@ import { getDisputeEligibility } from "../utils/disputes";
 import { getReviewableVendors } from "../components/ReviewForm";
 import { REVIEWABLE_ORDER_STATUSES } from "../utils/reviews";
 import { useDialog } from "../components/DialogProvider";
+import { discountLabel, formatNaira } from "../utils/discounts";
 
 const STATUS_STYLES = {
   paid: "bg-green-100 text-green-700",
@@ -185,8 +186,15 @@ const OrderHistoryPage = () => {
                       >
                         {STATUS_LABELS[order.status] || order.status}
                       </span>
-                      <span className="font-black text-gray-900">
-                        ₦{Number(order.total || 0).toLocaleString()}
+                      <span className="text-right">
+                        <span className="block font-black text-gray-900">
+                          ₦{Number(order.total || 0).toLocaleString()}
+                        </span>
+                        {order.discountTotal > 0 && (
+                          <span className="block text-xs font-medium text-green-700">
+                            Saved {formatNaira(order.discountTotal)} ({discountLabel(order)})
+                          </span>
+                        )}
                       </span>
                     </div>
                   </div>
