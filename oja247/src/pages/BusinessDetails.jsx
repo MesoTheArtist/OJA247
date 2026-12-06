@@ -8,6 +8,7 @@ import Loader from "../components/Loader";
 import useMinimumLoadingTime from "../hooks/useMinimumLoadingTime";
 import StarRating from "../components/StarRating";
 import ReviewsSection from "../components/ReviewsSection";
+import PriceTag from "../components/PriceTag";
 
 const DAY_KEYS = [
   "sunday",
@@ -739,9 +740,7 @@ function BusinessDetails() {
                   </p>
 
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-lg sm:text-2xl font-bold text-gray-900">
-                      ₦{product.price.toLocaleString()}
-                    </span>
+                    <PriceTag product={product} className="text-lg sm:text-2xl font-bold text-gray-900" />
                   </div>
 
                   <button

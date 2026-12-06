@@ -6,6 +6,7 @@ import Loader from "../components/Loader";
 import AdSlot from "../components/AdSlot";
 import { AD_SLOTS } from "../utils/ads";
 import useMinimumLoadingTime from "../hooks/useMinimumLoadingTime";
+import PriceTag from "../components/PriceTag";
 import { SlidersHorizontal, X } from "lucide-react";
 
 function Products() {
@@ -96,18 +97,21 @@ function Products() {
     setSortBy("newest");
   };
 
+  // Filters and sorting use the price the shopper actually pays.
+  const priceOf = (p) => (p.onSale ? p.salePrice : p.price);
+
   const filteredProducts = products
     .filter((p) => {
       const matchesName = p.name.toLowerCase().includes(searchTerm.toLowerCase());
       const matchesCategory = categoryFilter === "All" || p.category === categoryFilter;
-      const matchesMin = minPrice === "" || p.price >= Number(minPrice);
-      const matchesMax = maxPrice === "" || p.price <= Number(maxPrice);
+      const matchesMin = minPrice === "" || priceOf(p) >= Number(minPrice);
+      const matchesMax = maxPrice === "" || priceOf(p) <= Number(maxPrice);
       const matchesStock = !inStockOnly || p.inStock;
       return matchesName && matchesCategory && matchesMin && matchesMax && matchesStock;
     })
     .sort((a, b) => {
-      if (sortBy === "price-low") return a.price - b.price;
-      if (sortBy === "price-high") return b.price - a.price;
+      if (sortBy === "price-low") return priceOf(a) - priceOf(b);
+      if (sortBy === "price-high") return priceOf(b) - priceOf(a);
       if (sortBy === "name") return a.name.localeCompare(b.name);
       return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
     });
@@ -365,9 +369,7 @@ function Products() {
                 </p>
 
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-lg sm:text-2xl font-bold text-gray-900">
-                    ₦{product.price.toLocaleString()}
-                  </span>
+                  <PriceTag product={product} className="text-lg sm:text-2xl font-bold text-gray-900" />
                 </div>
 
                 <div className="mt-3 space-y-2">

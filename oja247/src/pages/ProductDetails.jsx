@@ -5,6 +5,7 @@ import { useCart } from "../context/CartContext";
 import Loader from "../components/Loader";
 import useMinimumLoadingTime from "../hooks/useMinimumLoadingTime";
 import AdSlot from "../components/AdSlot";
+import PriceTag from "../components/PriceTag";
 import { AD_SLOTS } from "../utils/ads";
 
 const RECENTLY_VIEWED_KEY = "oja247_recently_viewed";
@@ -289,9 +290,7 @@ function ProductDetails() {
             </div>
 
             <div className="flex items-center gap-3 mb-5">
-              <span className="text-3xl font-black text-gray-900">
-                ₦{Number(product.price || 0).toLocaleString()}
-              </span>
+              <PriceTag product={product} className="text-3xl font-black text-gray-900" />
               <span
                 className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
                   product.inStock ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
@@ -417,7 +416,7 @@ function ProductDetails() {
                   <div className="p-3">
                     <p className="text-sm font-medium text-gray-900 line-clamp-1">{rp.name}</p>
                     <p className="text-sm font-bold text-gray-900 mt-0.5">
-                      ₦{Number(rp.price || 0).toLocaleString()}
+                      <PriceTag product={rp} className="text-sm font-bold text-gray-900" />
                     </p>
                   </div>
                 </Link>

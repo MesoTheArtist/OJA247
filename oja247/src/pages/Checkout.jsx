@@ -3,6 +3,9 @@ import { useNavigate } from "react-router-dom";
 import axiosInstance from "../services/api";
 import { useCart } from "../context/CartContext";
 import { useDialog } from "../components/DialogProvider";
+import LinePrice from "../components/LinePrice";
+import useCartPricing from "../hooks/useCartPricing";
+import { formatNaira } from "../utils/discounts";
 
 const MAX_RECEIPT_BYTES = 4 * 1024 * 1024; // the host rejects requests over ~4.5 MB
 
@@ -36,7 +39,7 @@ function makeReference() {
 function Checkout() {
   const { notify } = useDialog();
   const navigate = useNavigate();
-  const { cartItems, subtotal, clearCart } = useCart();
+  const { cartItems, subtotal: cartSubtotal, clearCart } = useCart();
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -119,6 +122,19 @@ function Checkout() {
 
   // Paid straight to the seller's own bank account: items plus delivery,
   // with no service fee or VAT added at checkout.
+  // The server works out what the items cost after any sale prices and the
+  // promo code. Until it answers (or if it can't), the plain cart total is used.
+  const [promoInput, setPromoInput] = useState("");
+  const [promoCode, setPromoCode] = useState("");
+  const { quote, failed: quoteFailed, loading: quoteLoading } = useCartPricing({
+    cartItems,
+    promoCode,
+    email: formData.email,
+  });
+  const subtotal = quote ? quote.subtotal : cartSubtotal;
+  const codeApplied = quote?.codeStatus === "applied";
+  const discountName = quote?.appliedCode ? `code ${quote.appliedCode}` : (quote?.appliedLists || []).join(", ");
+  const lineFor = (item) => quote?.lines?.find((l) => l.productId === String(item._id));
   const total = subtotal + totalDeliveryFee;
 
   const storeId = vendorGroups[0]?.business?._id || null;
@@ -234,6 +250,8 @@ function Checkout() {
         items: cartItems.map((item) => ({ productId: item._id, quantity: item.quantity })),
         deliveryMethod,
         expectedTotal: Number(total),
+        // Only sent when the server confirmed the code really lowers the price.
+        promoCode: codeApplied ? promoCode.trim() : undefined,
       };
 
       const form = new FormData();
@@ -491,7 +509,7 @@ function Checkout() {
 
                 <button
                   type="submit"
-                  disabled={submitting || !receiptFile}
+                  disabled={submitting || !receiptFile || quoteLoading}
                   className="w-full bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white py-3 rounded-xl font-medium"
                 >
                   {submitting ? "Placing your order..." : "I've paid, place my order"}
@@ -521,9 +539,7 @@ function Checkout() {
                           <p className="text-gray-700">{item.name}</p>
                           <p className="text-gray-400">Qty: {item.quantity}</p>
                         </div>
-                        <p className="text-gray-900">
-                          ₦{(Number(item.price || 0) * item.quantity).toLocaleString()}
-                        </p>
+                        <LinePrice item={item} line={lineFor(item)} showSale={quote?.discountSource === "list"} />
                       </div>
                     ))}
                   </div>
@@ -542,11 +558,72 @@ function Checkout() {
               ))}
             </div>
 
+            <div className="mb-5">
+              <label className="block text-sm font-medium text-gray-700 mb-2">Promo code</label>
+              <div className="flex gap-2">
+                <input
+                  value={promoInput}
+                  disabled={step === "payment"}
+                  onChange={(e) => setPromoInput(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ""))}
+                  placeholder="Enter code"
+                  className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-green-500 disabled:bg-gray-50"
+                />
+                {promoCode ? (
+                  <button
+                    type="button"
+                    disabled={step === "payment"}
+                    onClick={() => {
+                      setPromoCode("");
+                      setPromoInput("");
+                    }}
+                    className="px-4 py-2 border border-gray-300 rounded-xl text-sm font-medium text-gray-700 disabled:opacity-50"
+                  >
+                    Remove
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={!promoInput.trim()}
+                    onClick={() => setPromoCode(promoInput.trim())}
+                    className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl text-sm font-medium disabled:opacity-50"
+                  >
+                    Apply
+                  </button>
+                )}
+              </div>
+              {promoCode && quote?.codeMessage && !codeApplied && (
+                <p className={`mt-2 text-xs ${quote.codeStatus === "invalid" ? "text-red-600" : "text-amber-700"}`}>
+                  {quote.codeMessage}
+                </p>
+              )}
+              {step === "payment" && (
+                <p className="mt-2 text-xs text-gray-400">Go back to your details to change the promo code.</p>
+              )}
+              {quoteFailed && (
+                <p className="mt-2 text-xs text-amber-700">
+                  We couldn't check discounts just now, so the total shown may not include them. The seller's final
+                  price is confirmed when you place the order.
+                </p>
+              )}
+            </div>
+
+            {quote && quote.discountTotal > 0 && (
+              <div className="mb-4 rounded-xl bg-green-50 border border-green-100 px-4 py-3 text-sm font-semibold text-green-800">
+                You saved {formatNaira(quote.discountTotal)} with {discountName}
+              </div>
+            )}
+
             <div className="space-y-2 text-sm text-gray-600">
               <div className="flex justify-between">
                 <span>Items Subtotal</span>
-                <span>₦{subtotal.toLocaleString()}</span>
+                <span>{formatNaira(quote ? quote.originalSubtotal : cartSubtotal)}</span>
               </div>
+              {quote && quote.discountTotal > 0 && (
+                <div className="flex justify-between text-green-700 font-medium">
+                  <span>Discount ({discountName})</span>
+                  <span>-{formatNaira(quote.discountTotal)}</span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span>Total Delivery</span>
                 <span>₦{totalDeliveryFee.toLocaleString()}</span>

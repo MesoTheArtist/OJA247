@@ -1,9 +1,16 @@
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
+import LinePrice from "../components/LinePrice";
+import useCartPricing from "../hooks/useCartPricing";
+import { formatNaira } from "../utils/discounts";
 
 function CartPage() {
   const navigate = useNavigate();
-  const { cartItems, removeFromCart, updateQuantity, subtotal, clearCart } = useCart();
+  const { cartItems, removeFromCart, updateQuantity, subtotal: cartSubtotal, clearCart } = useCart();
+  // What the items cost after any sale prices, as the server works it out.
+  const { quote } = useCartPricing({ cartItems });
+  const subtotal = quote ? quote.subtotal : cartSubtotal;
+  const lineFor = (item) => quote?.lines?.find((l) => l.productId === String(item._id));
 
   if (cartItems.length === 0) {
     return (
@@ -83,9 +90,12 @@ function CartPage() {
                       </button>
                     </div>
 
-                    <p className="font-bold text-gray-900">
-                      ₦{(Number(item.price || 0) * item.quantity).toLocaleString()}
-                    </p>
+                    <LinePrice
+                      item={item}
+                      line={lineFor(item)}
+                      showSale={quote?.discountSource === "list"}
+                      className="font-bold text-gray-900"
+                    />
                   </div>
                 </div>
               </div>
@@ -98,8 +108,14 @@ function CartPage() {
             <div className="space-y-3 text-sm text-gray-600">
               <div className="flex justify-between">
                 <span>Subtotal</span>
-                <span>₦{subtotal.toLocaleString()}</span>
+                <span>{formatNaira(quote ? quote.originalSubtotal : cartSubtotal)}</span>
               </div>
+              {quote && quote.discountTotal > 0 && (
+                <div className="flex justify-between text-green-700 font-medium">
+                  <span>You save</span>
+                  <span>-{formatNaira(quote.discountTotal)}</span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span>Delivery</span>
                 <span>Calculated at checkout</span>
@@ -109,7 +125,8 @@ function CartPage() {
                 <span>₦{estimatedTotal.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
               </div>
               <p className="text-xs text-gray-400 pt-1">
-                Final total includes delivery, calculated at checkout based on vendor and location.
+                Final total includes delivery, calculated at checkout based on vendor and location. Got a promo code?
+                Enter it at checkout.
               </p>
             </div>
 

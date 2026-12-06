@@ -25,6 +25,7 @@ import { getAllBusinesses, getAllProducts } from "../services/api";
 import axiosInstance from "../services/api";
 import VerifiedBadge from "../components/VerifiedBadge";
 import AdSlot from "../components/AdSlot";
+import PriceTag from "../components/PriceTag";
 import { AD_SLOTS } from "../utils/ads";
 
 // Reusable "premium" card wrapper — mouse-tracking 3D tilt with a shine
@@ -1015,9 +1016,7 @@ const LandingPage = () => {
                       <h3 className="font-bold text-sm sm:text-lg mb-1 truncate">
                         {product.name}
                       </h3>
-                      <span className="text-lg sm:text-2xl font-black text-green-600">
-                        ₦{product.price.toLocaleString()}
-                      </span>
+                      <PriceTag product={product} className="text-lg sm:text-2xl font-black text-green-600" />
                     </div>
                   </div>
                 </TiltCard>
