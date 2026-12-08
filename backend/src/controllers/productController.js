@@ -5,10 +5,7 @@ import Follow from "../models/Follow.js";
 import User from "../models/User.js";
 import { sendNewProductFollowerEmail } from "../services/emailService.js";
 import { attachSalePrices } from "../services/productPricing.js";
-
-function canManageBusiness(user, businessId) {
-  return user.role === "admin" || user.businessId?.toString() === String(businessId);
-}
+import { canManageBusiness } from "../services/storeAccess.js";
 
 // Get all products across all businesses
 export const getAllProducts = async (req, res) => {
@@ -122,6 +119,11 @@ export const createProduct = async (req, res) => {
 
     if (!mongoose.Types.ObjectId.isValid(businessId)) {
       return res.status(400).json({ message: "Invalid business ID" });
+    }
+
+    // Only the store's own owner (or an admin) can add products to it.
+    if (!canManageBusiness(req.user, businessId)) {
+      return res.status(403).json({ message: "Not authorized to manage this store." });
     }
 
     // Verify business exists
