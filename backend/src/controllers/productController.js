@@ -5,6 +5,7 @@ import Follow from "../models/Follow.js";
 import User from "../models/User.js";
 import { sendNewProductFollowerEmail } from "../services/emailService.js";
 import { attachSalePrices } from "../services/productPricing.js";
+import { buildDeals, loadRunningDiscounts } from "../services/deals.js";
 import { canManageBusiness } from "../services/storeAccess.js";
 
 // Get all products across all businesses
@@ -254,6 +255,27 @@ export const searchProducts = async (req, res) => {
   }
 };
 
+// Products with a sale running right now, biggest saving first (or the soonest
+// ending first with ?sort=ending). ?limit= keeps only the first few.
+export const getDeals = async (req, res) => {
+  try {
+    const now = new Date();
+    const sort = req.query.sort === "ending" ? "ending" : "saving";
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 12));
+
+    const byBusiness = await loadRunningDiscounts(now);
+    if (byBusiness.size === 0) return res.json([]);
+
+    const products = await Product.find({ businessId: { $in: [...byBusiness.keys()] }, inStock: true })
+      .populate("businessId", "name logo location deliveryFeeInState deliveryFeeOutState")
+      .sort({ createdAt: -1 });
+
+    res.json(buildDeals(products.map((p) => p.toJSON()), byBusiness, { now, sort, limit }));
+  } catch (error) {
+    console.error("Get deals error:", error);
+    res.status(500).json({ message: "Something went wrong. Please try again." });
+  }
+};
 // Get featured products
 export const getFeaturedProducts = async (req, res) => {
   try {

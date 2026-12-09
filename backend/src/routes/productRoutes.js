@@ -8,6 +8,7 @@ import {
   deleteProduct,
   searchProducts,
   getFeaturedProducts,
+  getDeals,
 } from "../controllers/productController.js";
 import {
   protect,
@@ -25,6 +26,7 @@ router.delete("/:id", protect, deleteProduct); // Delete product
 router.get("/", getAllProducts); // Get all products across all businesses
 router.get("/search", searchProducts); // Search products
 router.get("/featured", getFeaturedProducts); // Get featured products
+router.get("/deals", getDeals); // Products with a sale running now
 router.get("/business/:businessId", getProductsByBusiness); // Get all products for a business
 router.get("/:id", getProduct); // Get single product
 
