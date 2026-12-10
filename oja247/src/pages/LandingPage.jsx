@@ -26,6 +26,7 @@ import axiosInstance from "../services/api";
 import VerifiedBadge from "../components/VerifiedBadge";
 import AdSlot from "../components/AdSlot";
 import PriceTag from "../components/PriceTag";
+import DealsRow from "../components/DealsRow";
 import { AD_SLOTS } from "../utils/ads";
 
 // Reusable "premium" card wrapper — mouse-tracking 3D tilt with a shine
@@ -952,6 +953,7 @@ const LandingPage = () => {
         </section>
       )}
 
+      <DealsRow />
       {/* Trending Products */}
       {featuredProducts.length > 0 && (
         <section className="relative z-10 py-20 px-6">

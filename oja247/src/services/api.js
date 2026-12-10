@@ -41,6 +41,8 @@ export const getProductsByBusiness = (businessId) => axiosInstance.get(`/api/pro
 export const createProduct = (productData) => axiosInstance.post('/api/products', productData);
 export const updateProduct = (id, productData) => axiosInstance.put(`/api/products/${id}`, productData);
 export const deleteProduct = (id) => axiosInstance.delete(`/api/products/${id}`);
+// Products with a sale running now (biggest saving first)
+export const getDeals = (params) => axiosInstance.get('/api/products/deals', { params });
 
 // Auth API calls
 export const login = (credentials) => axiosInstance.post('/api/auth/login', credentials);

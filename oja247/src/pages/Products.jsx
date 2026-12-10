@@ -20,6 +20,7 @@ function Products() {
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [inStockOnly, setInStockOnly] = useState(false);
+  const [onSaleOnly, setOnSaleOnly] = useState(searchParams.get("onSale") === "1");
   const [sortBy, setSortBy] = useState("newest");
   const [showFilters, setShowFilters] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -87,13 +88,15 @@ function Products() {
     (categoryFilter !== "All" ? 1 : 0) +
     (minPrice ? 1 : 0) +
     (maxPrice ? 1 : 0) +
-    (inStockOnly ? 1 : 0);
+    (inStockOnly ? 1 : 0) +
+    (onSaleOnly ? 1 : 0);
 
   const clearFilters = () => {
     setCategoryFilter("All");
     setMinPrice("");
     setMaxPrice("");
     setInStockOnly(false);
+    setOnSaleOnly(false);
     setSortBy("newest");
   };
 
@@ -107,7 +110,8 @@ function Products() {
       const matchesMin = minPrice === "" || priceOf(p) >= Number(minPrice);
       const matchesMax = maxPrice === "" || priceOf(p) <= Number(maxPrice);
       const matchesStock = !inStockOnly || p.inStock;
-      return matchesName && matchesCategory && matchesMin && matchesMax && matchesStock;
+      const matchesSale = !onSaleOnly || p.onSale;
+      return matchesName && matchesCategory && matchesMin && matchesMax && matchesStock && matchesSale;
     })
     .sort((a, b) => {
       if (sortBy === "price-low") return priceOf(a) - priceOf(b);
@@ -265,6 +269,7 @@ function Products() {
               </div>
 
               <div className="sm:col-span-2 lg:col-span-4 flex items-center justify-between pt-1">
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                 <label className="inline-flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
                   <input
                     type="checkbox"
@@ -274,6 +279,15 @@ function Products() {
                   />
                   In stock only
                 </label>
+                <label className="inline-flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={onSaleOnly}
+                    onChange={(e) => setOnSaleOnly(e.target.checked)}
+                    className="w-4 h-4 rounded border-gray-300 text-green-600 focus:ring-green-500"
+                  />
+                  On sale only
+                </label>              </div>
 
                 {activeFilterCount > 0 && (
                   <button
