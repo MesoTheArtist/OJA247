@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Zap } from "lucide-react";
 import { getDeals } from "../services/api";
 import PriceTag from "./PriceTag";
+import StoreRating from "./StoreRating";
 import { endsInLabel } from "../utils/dealTime";
 
 // A row of products with a sale running right now. It shows nothing at all
@@ -68,6 +69,7 @@ function DealsRow({ limit = 8 }) {
                 {p.businessId && p.businessId.name && (
                   <p className="text-xs text-gray-400 line-clamp-1">by {p.businessId.name}</p>
                 )}
+                <StoreRating business={p.businessId} />
                 <PriceTag product={p} className="text-base font-bold text-green-600" />
                 {label && <p className="text-xs font-medium text-orange-600">{label}</p>}
               </div>

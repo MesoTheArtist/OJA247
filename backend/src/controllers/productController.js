@@ -6,13 +6,14 @@ import User from "../models/User.js";
 import { sendNewProductFollowerEmail } from "../services/emailService.js";
 import { attachSalePrices } from "../services/productPricing.js";
 import { buildDeals, loadRunningDiscounts } from "../services/deals.js";
+import { PRODUCT_STORE_FIELDS, PRODUCT_PAGE_STORE_FIELDS } from "../services/productStoreFields.js";
 import { canManageBusiness } from "../services/storeAccess.js";
 
 // Get all products across all businesses
 export const getAllProducts = async (req, res) => {
   try {
     const products = await Product.find()
-      .populate("businessId", "name logo location deliveryFeeInState deliveryFeeOutState")
+      .populate("businessId", PRODUCT_STORE_FIELDS)
       .sort({ createdAt: -1 });
     res.json(await attachSalePrices(products));
   } catch (error) {
@@ -30,7 +31,7 @@ export const getProductsByBusiness = async (req, res) => {
       return res.status(400).json({ message: "Invalid business ID" });
     }
     const products = await Product.find({ businessId })
-      .populate("businessId", "name logo location deliveryFeeInState deliveryFeeOutState")
+      .populate("businessId", PRODUCT_STORE_FIELDS)
       .sort({ createdAt: -1 });
     res.json(await attachSalePrices(products));
   } catch (error) {
@@ -50,7 +51,7 @@ export const getProduct = async (req, res) => {
 
     const product = await Product.findById(id).populate(
       "businessId",
-      "name logo contact location deliveryFeeInState deliveryFeeOutState"
+      PRODUCT_PAGE_STORE_FIELDS
     );
     if (!product) {
       return res.status(404).json({ message: "Product not found" });
@@ -242,7 +243,7 @@ export const searchProducts = async (req, res) => {
     // (after any discount), not on the full price.
 
     const products = await Product.find(filter)
-      .populate("businessId", "name logo location deliveryFeeInState deliveryFeeOutState")
+      .populate("businessId", PRODUCT_STORE_FIELDS)
       .sort({ createdAt: -1 });
 
     let result = await attachSalePrices(products);
@@ -267,7 +268,7 @@ export const getDeals = async (req, res) => {
     if (byBusiness.size === 0) return res.json([]);
 
     const products = await Product.find({ businessId: { $in: [...byBusiness.keys()] }, inStock: true })
-      .populate("businessId", "name logo location deliveryFeeInState deliveryFeeOutState")
+      .populate("businessId", PRODUCT_STORE_FIELDS)
       .sort({ createdAt: -1 });
 
     res.json(buildDeals(products.map((p) => p.toJSON()), byBusiness, { now, sort, limit }));
@@ -280,7 +281,7 @@ export const getDeals = async (req, res) => {
 export const getFeaturedProducts = async (req, res) => {
   try {
     const products = await Product.find({ featured: true })
-      .populate("businessId", "name logo location deliveryFeeInState deliveryFeeOutState")
+      .populate("businessId", PRODUCT_STORE_FIELDS)
       .limit(12)
       .sort({ createdAt: -1 });
 

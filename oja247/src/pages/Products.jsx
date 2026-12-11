@@ -7,6 +7,7 @@ import AdSlot from "../components/AdSlot";
 import { AD_SLOTS } from "../utils/ads";
 import useMinimumLoadingTime from "../hooks/useMinimumLoadingTime";
 import PriceTag from "../components/PriceTag";
+import StoreRating from "../components/StoreRating";
 import { SlidersHorizontal, X } from "lucide-react";
 
 function Products() {
@@ -378,6 +379,7 @@ function Products() {
                     by {getBusinessName(product)}
                   </p>
                 )}
+                <StoreRating business={product.businessId} className="mb-1" />
                 <p className="text-xs sm:text-sm text-gray-500 mb-3 line-clamp-2 flex-1">
                   {product.description}
                 </p>
